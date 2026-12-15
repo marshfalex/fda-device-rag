@@ -4,9 +4,9 @@
 
 **Live demo:** [fda-device-rag.streamlit.app](https://fda-device-rag.streamlit.app/)
 
-A Q&A system over public FDA medical-device documentation — device recalls,
+A Q&A system over public FDA medical-device documentation: device recalls,
 adverse event reports (MAUDE), FDA guidance documents, and manufacturer
-Instructions for Use (IFUs) — with citation grounding, so every answer can be
+Instructions for Use (IFUs), with citation grounding so every answer can be
 traced back to the source record or document section it came from.
 
 This is a portfolio project. The design rationale for each decision is written
@@ -17,7 +17,7 @@ up in [`docs/superpowers/specs/2026-07-28-fda-device-rag-architecture-design.md`
 > local embedding, hybrid retrieval, a leakage-safe retrieval-accuracy
 > benchmark, grounded answer generation with citation extraction (Ollama
 > locally via `scripts/ask.py`, Groq-hosted on the public demo), and
-> GitHub Actions CI (lint + tests on every push/PR — badge above, verified
+> GitHub Actions CI (lint + tests on every push/PR; badge above, verified
 > green on real pushes, not just written and assumed) are all live.
 
 ## Production-style delivery (Terraform + RKE2 + GitOps + AI review)
@@ -57,7 +57,7 @@ Docs: [architecture](docs/infra/ARCHITECTURE.md) · [setup guide](docs/infra/SET
 | Manufacturer IFUs (PDF) | long-form, section-structured technical/procedural text | structure-aware |
 
 PDF sources are a **hand-curated, fixed list** of URLs (see `GUIDANCE_PDF_URLS`
-/ `IFU_PDF_URLS` in `scripts/pull_corpus.py`) — chosen and verified by hand, not
+/ `IFU_PDF_URLS` in `scripts/pull_corpus.py`), chosen and verified by hand, not
 scraped, so every document in the corpus is traceable and defensible. These
 lists ship empty; populate them before running the pull to include PDF sources.
 
@@ -113,7 +113,7 @@ python scripts/ask.py "Which infusion pumps were recalled for battery failure?" 
   answer alongside two separately labeled citation lists: **"context
   provided"** (the full top-5, always shown) and **"cited by the model"**
   (only the bracket-numbered passages the model actually referenced in its
-  answer — falls back to showing all context, honestly labeled, if the model
+  answer; falls back to showing all context, honestly labeled, if the model
   skips the bracket format). Requires Ollama running locally with `llama3`
   pulled (`ollama pull llama3`); exits with a specific message if it isn't.
 
@@ -122,7 +122,7 @@ python scripts/ask.py "Which infusion pumps were recalled for battery failure?" 
 Hybrid retrieval over two legs, fused with **reciprocal rank fusion** (k=60):
 
 - **Dense:** local `sentence-transformers` embeddings in Chroma, cosine similarity.
-- **Sparse:** BM25 (`rank_bm25`) over the same chunks — keeps exact-match recall
+- **Sparse:** BM25 (`rank_bm25`) over the same chunks, which keeps exact-match recall
   for device model numbers and regulatory terms that embeddings tend to blur.
 
 Because the two legs' raw scores are on incomparable scales, `HybridRetriever`
@@ -130,7 +130,7 @@ returns the **RRF fused score**, not the leg-native score.
 
 ## Retrieval-accuracy benchmark
 
-A frozen, hand-authored 50-question benchmark (`data/eval/questions.json`) —
+A frozen, hand-authored 50-question benchmark (`data/eval/questions.json`):
 each question grounded in real source content, gold answer resolved by
 locator rather than free text, frozen before any retrieval scoring ran
 against it to avoid leakage. Design rationale:
@@ -159,13 +159,13 @@ why they diverge from chunk counts there. The Guidance/IFU chunk counts
 still carry a known residual noise source from chunking: on 2 of the 7
 PDF documents (`188844`, `153781`), a repeated boilerplate section label
 (`Contains Nonbinding Recommendations`) accounts for **40-41%** of that
-document's indexed chunks — a repeated running-footer/label artifact, not
+document's indexed chunks, a repeated running-footer/label artifact, not
 duplicated real content (see
 [`docs/superpowers/specs/2026-07-29-section-detection-title-case-fix-design.md`](docs/superpowers/specs/2026-07-29-section-detection-title-case-fix-design.md)
 §4 for why this wasn't suppressed: doing so would have merged genuinely
 distinct worked examples elsewhere in the same corpus). The other 5
 documents' repeated-label share is 5-12%. Raw chunk counts above should be
-read with this in mind — they overstate unique content in guidance/IFU by
+read with this in mind: they overstate unique content in guidance/IFU by
 roughly this margin on the two affected documents.
 
 **Pooled results (n=50 per leg):**
@@ -189,7 +189,7 @@ roughly this margin on the two affected documents.
 highest pooled point estimate (86.0% Hit Rate@5 vs. 78.0% BM25-only and
 76.0% dense-only), and led the point estimate in 3 of 4 strata (recall,
 MAUDE, guidance) while tying dense and trailing BM25 in the IFU stratum.
-However, at n=50 pooled — and more so at n=12-13 per stratum — the 95%
+However, at n=50 pooled (and more so at n=12-13 per stratum), the 95%
 Wilson intervals for all three legs overlap substantially at every level of
 aggregation. The data does not support a statistically significant claim
 that hybrid outperforms either single-leg baseline; it supports a
@@ -197,11 +197,11 @@ directional signal only, consistent with the point estimates but well
 within the noise band this sample size produces. A larger benchmark (or a
 paired/bootstrap significance test across the same 50 questions, rather
 than comparing independent CIs, since all three legs score identical
-questions and are not independent samples — the comparison used here is
+questions and are not independent samples; the comparison used here is
 conservative in that respect) would be needed before "hybrid wins" could be
 stated as a settled result.
 
-MRR has no confidence interval — it's a mean of reciprocal ranks over the
+MRR has no confidence interval: it's a mean of reciprocal ranks over the
 full ranking, not a binomial proportion, so it's reported alongside Hit
 Rate@5 as a directional signal only, not with the same statistical
 precision.
@@ -209,7 +209,7 @@ precision.
 **Future work, if this benchmark is revisited:** run a paired significance
 test (e.g. McNemar's test or a bootstrap over per-question hit/miss pairs)
 across the three legs on the same 50 questions, rather than relying on
-independent-CI overlap as a proxy — the current comparison is a conservative
+independent-CI overlap as a proxy; the current comparison is a conservative
 lower bound on significance, not a rejection of a real effect.
 
 **Manual faithfulness spot-check.** Per the architecture doc's §6, a 15-20
@@ -234,23 +234,23 @@ pytest
 ruff check .
 ```
 
-CI (`.github/workflows/ci.yml`) runs both on every push/PR — `ruff check .`
+CI (`.github/workflows/ci.yml`) runs both on every push/PR: `ruff check .`
 gates first, before `pytest`, so a lint failure fails the build without
 paying for the test run. Ruleset is a deliberately scoped `select = ["E",
 "F", "I"]` (pycodestyle errors, pyflakes, isort), with `E501` (line length)
-ignored — this codebase's narrative-comment style was never held to a strict
+ignored: this codebase's narrative-comment style was never held to a strict
 column limit, and enforcing one retroactively would be pure reformatting
 churn with no bug-catching value.
 
 The operator scripts (`pull_corpus.py`, `build_index.py`, `query.py`, `ask.py`)
-are otherwise deliberately untested — they are thin network/IO wrappers over
+are otherwise deliberately untested: they are thin network/IO wrappers over
 the library code in `src/fda_device_rag/`, which is where most test coverage
 lives. A few exceptions, where a script embeds plain enough logic to be worth
 pinning directly rather than leaving as an untested wrapper:
 `pull_corpus.py`'s `_fetch_paginated` cross-page dedup logic
 (`tests/test_pull_corpus.py`); `build_index.py`'s `_chunk_pdf_dir`, which
 resolves each guidance/IFU PDF's real source URL rather than its local
-on-disk path (`tests/test_build_index.py`) — a real bug this pinning exists
+on-disk path (`tests/test_build_index.py`), a real bug this pinning exists
 to prevent recurring, since it once shipped a local filesystem path as a
 public citation link; and `spot_check_transcripts.py`'s
 `select_spot_check_questions` selection function
